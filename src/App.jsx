@@ -1,59 +1,45 @@
-import { useState } from 'react'
-import './App.css'
+import { Routes, Route } from "react-router-dom";
+import LoginPage from "./pages/LoginPage";
+import DashboardPage from "./pages/DashboardPage";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { useAuthStore } from "./store/useAuthStore";
+import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 
-export default function App() {
-  const [todos, setTodos] = useState([])
-  const [input, setInput] = useState('')
+  export default function App() {
+    const login = useAuthStore((s) => s.login);
+    const navigate = useNavigate();
 
-  const addTodo = () => {
-    if (!input.trim()) return
-    const newTodo = { text: input, done: false }
-    setTodos([...todos, newTodo])
-    setInput('')
-  }
+    const initializeAuth = useAuthStore((s) => s.initializeAuth);
+    useEffect(() => {
+      initializeAuth();
+    }, []);
 
-  const toggleDone = (index) => {
-    const newTodos = todos.map((todo, i) =>
-      i === index ? { ...todo, done: !todo.done } : todo
-    )
-    setTodos(newTodos)
-  }
+    const handleLoginSuccess = (email, password) => {
+    const isValidUser =
+      email === "admin@gmail.com" && password === "123456";
 
-  const deleteTodo = (index) => {
-    setTodos(todos.filter((_, i) => i !== index))
-  }
+    if (!isValidUser) {
+      alert("Email atau password salah!");
+      return;
+    }
+
+    login();
+    navigate("/dashboard");
+  };
+
 
   return (
-    <div style={{ padding: 20 }}>
-      <h2>To-Do List ✅</h2>
-
-      <input
-        value={input}
-        placeholder="Tambah tugas..."
-        onChange={(e) => setInput(e.target.value)}
+    <Routes>
+      <Route path="/" element={<LoginPage onSuccess={handleLoginSuccess} />} />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <DashboardPage />
+          </ProtectedRoute>
+        }
       />
-
-      <button onClick={addTodo}>Tambah</button>
-
-      <ul>
-        {todos.map((todo, index) => (
-          <li key={index} style={{ display: "flex", gap: 10 }}>
-            <span
-              style={{
-                textDecoration: todo.done ? "line-through" : "none",
-                cursor: "pointer"
-              }}
-              onClick={() => toggleDone(index)}
-            >
-              {todo.text}
-            </span>
-
-            <button onClick={() => deleteTodo(index)}>
-              ❌
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+    </Routes>
+  );
 }
